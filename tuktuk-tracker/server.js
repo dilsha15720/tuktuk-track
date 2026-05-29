@@ -1,0 +1,63 @@
+import express from 'express';
+import mongoose from 'mongoose';
+import dotenv from 'dotenv';
+import swaggerJsdoc from 'swagger-jsdoc';
+import swaggerUi from 'swagger-ui-express';
+import authRoutes from './src/routes/auth.js';
+import vehicleRoutes from './src/routes/vehicles.js';
+import locationRoutes from './src/routes/locations.js';
+import adminRoutes from './src/routes/admin.js';
+
+dotenv.config();
+
+const app = express();
+app.use(express.json());
+
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Tuk-Tuk Tracker API',
+      version: '1.0.0',
+      description: 'Sri Lanka Police Real-Time Three-Wheeler Tracking System',
+    },
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+        },
+      },
+    },
+    security: [{ bearerAuth: [] }],
+  },
+  apis: ['./src/routes/*.js'],
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/vehicles', vehicleRoutes);
+app.use('/api/locations', locationRoutes);
+app.use('/api/admin', adminRoutes);
+
+app.get('/', (req, res) => {
+  res.json({ message: 'Tuk-Tuk Tracker API is running!' });
+});
+
+mongoose.connect(process.env.MONGODB_URI)
+  .then(() => {
+    console.log(' MongoDB connected');
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(` Server running on port ${PORT}`);
+      console.log(` Swagger docs at http://localhost:${PORT}/api-docs`);
+    });
+  })
+  .catch(err => {
+    console.error(' MongoDB connection error:', err.message);
+  });
+
+export default app;
